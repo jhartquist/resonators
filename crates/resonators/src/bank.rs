@@ -16,7 +16,7 @@ use crate::dynamics::heuristic_alphas;
 /// magnitudes, powers, phases, or complex values at any time. For one-shot
 /// processing of a full signal into a spectrogram-like output, use
 /// [`resonate`](ResonatorBank::resonate).
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct ResonatorBank {
     n_resonators: usize,
     frequencies: Vec<f32>,
@@ -348,6 +348,25 @@ mod tests {
             }
         }
         assert_eq!(batch, streamed);
+    }
+
+    #[test]
+    fn clone_carries_the_state() {
+        let configs = vec![
+            ResonatorConfig::new(440.0, 0.01, 0.01),
+            ResonatorConfig::new(880.0, 0.02, 0.01),
+        ];
+        let signal: Vec<f32> = (0..1000)
+            .map(|i| (2.0 * PI * 440.0 * i as f32 / 44100.0).cos())
+            .collect();
+        let mut bank = ResonatorBank::new(&configs, 44100.0);
+        bank.process_samples(&signal[..300]);
+        let mut clone = bank.clone();
+        bank.process_samples(&signal[300..]);
+        clone.process_samples(&signal[300..]);
+        for i in 0..bank.len() {
+            assert_eq!(bank.complex(i), clone.complex(i));
+        }
     }
 
     #[test]
