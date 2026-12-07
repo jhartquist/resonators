@@ -1,10 +1,8 @@
-use std::f32::consts::PI;
-
 use num_complex::Complex32;
 
-use crate::STABILIZE_EVERY;
 use crate::config::ResonatorConfig;
 use crate::dynamics::heuristic_alphas;
+use crate::{STABILIZE_EVERY, phasor_step};
 
 /// A bank of independent resonators, each tuned to a fixed frequency.
 ///
@@ -76,12 +74,12 @@ impl ResonatorBank {
         let mut w_im = Vec::with_capacity(n_resonators);
 
         for &ResonatorConfig { freq, alpha, beta } in configs {
-            let phasor_angle = -2.0 * PI * freq / sample_rate;
+            let (re, im) = phasor_step(freq, sample_rate);
             frequencies.push(freq);
             alphas.push(alpha);
             betas.push(beta);
-            w_re.push(phasor_angle.cos());
-            w_im.push(phasor_angle.sin());
+            w_re.push(re);
+            w_im.push(im);
         }
 
         Self {
@@ -281,6 +279,8 @@ fn mul_add(a: f32, b: f32, c: f32) -> f32 {
 
 #[cfg(test)]
 mod tests {
+    use std::f32::consts::PI;
+
     use super::*;
     use crate::heuristic_alpha;
 

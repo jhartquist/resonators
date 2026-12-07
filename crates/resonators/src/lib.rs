@@ -59,6 +59,15 @@
 
 pub(crate) const STABILIZE_EVERY: u64 = 256;
 
+/// The per-sample phasor rotation `e^(-2πi · freq / sample_rate)`, as
+/// `(re, im)`. Computed in `f64` before conversion to `f32` to reduce
+/// rounding error and sensitivity to differences between platform math
+/// libraries; correct rounding and cross-platform bit identity are not guaranteed.
+pub(crate) fn phasor_step(freq: f32, sample_rate: f32) -> (f32, f32) {
+    let angle = -2.0 * std::f64::consts::PI * f64::from(freq) / f64::from(sample_rate);
+    (angle.cos() as f32, angle.sin() as f32)
+}
+
 mod bank;
 mod config;
 mod dynamics;

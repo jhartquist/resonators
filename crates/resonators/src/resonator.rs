@@ -1,9 +1,7 @@
-use std::f32::consts::PI;
-
 use num_complex::Complex32;
 
-use crate::STABILIZE_EVERY;
 use crate::config::ResonatorConfig;
+use crate::{STABILIZE_EVERY, phasor_step};
 
 /// A single resonator tuned to a fixed frequency.
 ///
@@ -44,15 +42,15 @@ impl Resonator {
             "sample_rate must be positive"
         );
         let ResonatorConfig { freq, alpha, beta } = config;
-        let phasor_angle = -2.0 * PI * freq / sample_rate;
+        let (w_re, w_im) = phasor_step(freq, sample_rate);
         Self {
             freq,
             alpha,
             beta,
             z_re: 1.0,
             z_im: 0.0,
-            w_re: phasor_angle.cos(),
-            w_im: phasor_angle.sin(),
+            w_re,
+            w_im,
             r_re: 0.0,
             r_im: 0.0,
             rr_re: 0.0,
@@ -139,6 +137,8 @@ impl Resonator {
 
 #[cfg(test)]
 mod tests {
+    use std::f32::consts::PI;
+
     use super::*;
     use crate::heuristic_alpha;
 
