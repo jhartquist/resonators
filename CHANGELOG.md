@@ -8,6 +8,10 @@ All notable changes to this project will be documented in this file. Format base
 
 - `ResonatorBank` and `Resonator` implement `Clone`: a clone carries the full state and continues identically.
 
+### Changed
+
+- `ResonatorBank` fuses multiply-add only on targets that have the instruction (aarch64, or x86 built with `fma`). Elsewhere `f32::mul_add` lowers to a per-lane `fmaf` call, which defeated autovectorization: a default x86_64 build (no `target-cpu` flag, as a downstream crate gets) ran the hot loop about 30x slower. Results on those targets change in the last bits, as they did for WASM in 0.1.1.
+
 ## [0.1.2] - 2026-06-20
 
 ### Security
