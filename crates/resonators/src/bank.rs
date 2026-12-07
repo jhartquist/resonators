@@ -265,16 +265,17 @@ impl ResonatorBank {
     }
 }
 
-// Unfused on wasm32+simd128: `f32::mul_add` kills autovectorization there.
+// Fused only where the target has the instruction. Anywhere else `f32::mul_add`
+// lowers to a per-lane `fmaf` call, which kills autovectorization.
 #[inline(always)]
 fn mul_add(a: f32, b: f32, c: f32) -> f32 {
-    #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
-    {
-        a * b + c
-    }
-    #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
+    #[cfg(any(target_arch = "aarch64", target_feature = "fma"))]
     {
         a.mul_add(b, c)
+    }
+    #[cfg(not(any(target_arch = "aarch64", target_feature = "fma")))]
+    {
+        a * b + c
     }
 }
 
@@ -381,7 +382,7 @@ mod tests {
 
     #[test]
     fn single_bin_bank_matches_scalar_resonator() {
-        // Bank uses mul_add in the hot loop; Resonator uses separate mul + add.
+        // Bank fuses multiply-add where the target can; Resonator never does.
         // Results agree to within f32 rounding, not bit-for-bit.
         use crate::Resonator;
 
