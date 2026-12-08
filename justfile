@@ -28,11 +28,15 @@ py-build: py-setup
 py-test: py-build
     cd crates/resonators-py && uv run pytest
 
-# WASM bindings (requires wasm-pack)
+# wasm-pack names the npm package after the crate, and since 0.15 leaves the
+# license files out of `files` on a clean build, so both are set afterwards.
+# WASM bindings (requires wasm-pack and npm)
 wasm-build:
     cd crates/resonators-wasm && wasm-pack build --target web --release --out-name resonators
-    sed -i.bak 's/"resonators-wasm"/"resonators"/' crates/resonators-wasm/pkg/package.json
-    rm crates/resonators-wasm/pkg/package.json.bak
+    cd crates/resonators-wasm/pkg && npm pkg set name=resonators
+    cd crates/resonators-wasm/pkg && npm pkg set --json files='[ \
+        "resonators_bg.wasm", "resonators.js", "resonators.d.ts", \
+        "LICENSE-APACHE", "LICENSE-MIT"]'
 
 # In-browser perf benchmark page (open http://localhost:8000)
 wasm-bench: wasm-build
