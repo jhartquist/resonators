@@ -1,5 +1,8 @@
-use npyz::npz::NpzArchive;
+use std::fs::File;
+
+use npyz::NpyFile;
 use resonators::{Resonator, ResonatorBank, ResonatorConfig};
+use zip::ZipArchive;
 
 const SAMPLE_RATE: f32 = 44100.0;
 const HOP_SIZE: usize = 256;
@@ -15,18 +18,22 @@ struct Fixture {
     n_bins: usize,
 }
 
+// An .npz is a zip of .npy files. Read with `zip` directly: npyz's own `npz`
+// feature pins zip 0.6, which has open advisories.
+fn read_array(npz: &mut ZipArchive<File>, name: &str) -> (Vec<u64>, Vec<f32>) {
+    let npy = NpyFile::new(npz.by_name(&format!("{name}.npy")).unwrap()).unwrap();
+    (npy.shape().to_vec(), npy.into_vec().unwrap())
+}
+
 impl Fixture {
     fn load() -> Self {
         let npz_path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/chirp_88.npz");
-        let mut npz = NpzArchive::open(npz_path).unwrap();
+        let mut npz = ZipArchive::new(File::open(npz_path).unwrap()).unwrap();
 
-        let signal: Vec<f32> = npz.by_name("signal").unwrap().unwrap().into_vec().unwrap();
-        let freqs: Vec<f32> = npz.by_name("freqs").unwrap().unwrap().into_vec().unwrap();
-        let alphas: Vec<f32> = npz.by_name("alphas").unwrap().unwrap().into_vec().unwrap();
-
-        let ref_arr = npz.by_name("ref").unwrap().unwrap();
-        let shape = ref_arr.shape().to_vec(); // [frames, 2, bins]
-        let flat: Vec<f32> = ref_arr.into_vec().unwrap();
+        let (_, signal) = read_array(&mut npz, "signal");
+        let (_, freqs) = read_array(&mut npz, "freqs");
+        let (_, alphas) = read_array(&mut npz, "alphas");
+        let (shape, flat) = read_array(&mut npz, "ref"); // [frames, 2, bins]
         let n_frames = shape[0] as usize;
         let n_bins = shape[2] as usize;
 

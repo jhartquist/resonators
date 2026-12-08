@@ -13,7 +13,8 @@ categories.workspace = true
 
 [dev-dependencies]
 criterion = { version = "0.8.2", features = ["html_reports"] }
-npyz = { version = "0.9.0", features = ["npz"] }
+npyz = "0.9.0"
+zip = { version = "9.0.5", default-features = false }
 
 [[bench]]
 name = "bank"
