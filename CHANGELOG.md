@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.1.3] - 2026-12-07
 
 ### Added
 
@@ -10,8 +10,8 @@ All notable changes to this project will be documented in this file. Format base
 
 ### Changed
 
-- `ResonatorBank` fuses multiply-add only on targets that have the instruction (aarch64, or x86 built with `fma`). Elsewhere `f32::mul_add` lowers to a per-lane `fmaf` call, which defeated autovectorization: a default x86_64 build (no `target-cpu` flag, as a downstream crate gets) ran the hot loop about 30x slower. Results on those targets change in the last bits, as they did for WASM in 0.1.1.
-- Phasor rotation constants are derived in `f64` and rounded once to `f32`, for `ResonatorBank` and `Resonator`. They are now the nearest `f32` to the true values on every platform; before, `f32` `cos` / `sin` could differ in the last bit between math libraries, and a last-bit difference changes how far the phasor drifts between stabilizations (magnitudes moved by up to about 1e-5). No runtime cost.
+- `ResonatorBank` fuses multiply-add only on targets that have the instruction (aarch64, or x86 built with `fma`). Elsewhere `f32::mul_add` lowers to a per-lane `fmaf` call, which defeated autovectorization: a default x86_64 build (no `target-cpu` flag, as a downstream crate gets) ran the hot loop 13x (AMD Zen 3) to 16x (Intel Core Ultra) slower. Results on those targets change in the last bits, as they did for WASM in 0.1.1.
+- Phasor rotation constants are derived in `f64` and rounded once to `f32`, for `ResonatorBank` and `Resonator`. This reduces rounding error and sensitivity to the platform math library, where `f32` `cos` / `sin` differ in the last bit; cross-platform bit identity is not guaranteed. Outputs shift relative to 0.1.1, mostly in phase and growing with signal length: over 10 s of 44.1 kHz audio through 543 bins, complex values moved by up to 6e-4 (6e-5 after 1 s) and magnitudes by under 1e-6. No runtime cost.
 
 ## [0.1.2] - 2026-06-20
 
